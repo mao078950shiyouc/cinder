@@ -1,0 +1,43 @@
+; Cinder — שפת השרת (backend language)
+;
+; כל ניתוב, כל גוף תגובה וכל כותרת כאן הם קוד של השפה, לא טבלת ניתוב
+; הצהרתית ולא קובץ תצורה. מנוע ה-HTTP רק מפרסר את הבקשה,
+; קורא ל-(טפל method path body) וכותב את מה שמוחזר.
+
+(הגדר (טפל method path body)
+  (תנאים
+    ((וגם (שווה? method "GET") (או (שווה? path "/") (שווה? path "/index.html")))
+     (רשימה "200 OK" "text/plain; charset=utf-8"
+       "Cinder C runtime\n\nrun cinder-c             (interactive REPL)\nrun cinder-c run FILE    (execute a program)\n\nAPI: /api/health /api/ui /api/meta /api/run\n"
+       "" ""))
+    ((וגם (שווה? method "GET") (שווה? path "/api/health"))
+     (רשימה "200 OK" "text/plain; charset=utf-8" "ok" "" ""))
+    ((וגם (שווה? method "GET") (שווה? path "/api/ui"))
+     (רשימה "200 OK" "text/plain; charset=utf-8" (ממשק_סיכום) "" ""))
+    ((וגם (שווה? method "GET") (שווה? path "/favicon.ico"))
+     (רשימה "204 No Content" "image/x-icon" "" "" ""))
+    ((וגם (שווה? method "GET") (שווה? path "/api/meta"))
+     (רשימה "200 OK" "application/json; charset=utf-8" (מטא) "" ""))
+    ((וגם (שווה? method "POST") (שווה? path "/api/run"))
+     (הרצה body))
+    ((או (שווה? method "GET") (שווה? method "POST"))
+     (רשימה "404 Not Found" "text/plain; charset=utf-8" "not found\n" "" ""))
+    (אחרת
+     (רשימה "405 Method Not Allowed" "text/plain; charset=utf-8"
+       "method not allowed\n" "Allow" "GET, POST"))))
+
+(הגדר (מטא)
+  (חבר_מחרוזות
+    "{\"name\":\"Cinder\",\"version\":\"0.1.0\",\"port\":"
+    (מספר_למחרוזת (נמל))
+    ",\"syntax\":\"s-expression\",\"tailCalls\":true}"))
+
+(הגדר (הרצה body)
+  (תן ((תוצאה (הרץ_מקור body)))
+    (תן ((פלט (ראש תוצאה)) (שגיאה (פריט תוצאה 1)))
+      (רשימה "200 OK" "text/plain; charset=utf-8"
+        (אם (מחרוזת_שווה? שגיאה "")
+            פלט
+            (חבר_מחרוזות פלט (אם (מחרוזת_שווה? פלט "") "" "\n") שגיאה "\n"))
+        "X-Lang-Status"
+        (אם (מחרוזת_שווה? שגיאה "") "ok" "error")))))
